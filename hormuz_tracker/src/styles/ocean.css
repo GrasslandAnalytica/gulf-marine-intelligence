@@ -1,0 +1,150 @@
+/* ── Ocean Health Panel ─────────────────────────────── */
+.oh-panel {
+  position: absolute;
+  top: 48px;
+  right: 10px;
+  z-index: 10;
+  width: 220px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 1px solid rgba(56, 189, 248, 0.25);
+  border-radius: 10px;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+  font: 12px/1.4 system-ui, sans-serif;
+  color: #e2e8f0;
+  backdrop-filter: blur(6px);
+  overflow: hidden;
+}
+
+.oh-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 12px 8px;
+  border-bottom: 1px solid rgba(56, 189, 248, 0.15);
+  cursor: pointer;
+  user-select: none;
+}
+
+.oh-header h3 {
+  margin: 0;
+  font-size: 12px;
+  font-weight: 700;
+  color: #38bdf8;
+  letter-spacing: 0.3px;
+}
+
+.oh-toggle-btn {
+  background: none;
+  border: none;
+  color: #7fb8d8;
+  font-size: 14px;
+  cursor: pointer;
+  padding: 0;
+  line-height: 1;
+}
+
+.oh-body {
+  padding: 10px 12px 12px;
+}
+
+/* Layer rows */
+.oh-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  cursor: pointer;
+}
+.oh-row:last-of-type {
+  margin-bottom: 0;
+}
+
+.oh-row input[type="checkbox"] {
+  accent-color: #38bdf8;
+  width: 14px;
+  height: 14px;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.oh-swatch {
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+
+.oh-label {
+  font-size: 11px;
+  color: #cbd5e1;
+}
+
+/* Divider */
+.oh-divider {
+  border: none;
+  border-top: 1px solid rgba(56, 189, 248, 0.12);
+  margin: 10px 0 8px;
+}
+
+/* SST gradient legend */
+.oh-legend-title {
+  font-size: 10px;
+  color: #7fb8d8;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  margin-bottom: 5px;
+}
+
+.oh-sst-bar {
+  height: 10px;
+  border-radius: 4px;
+  background: linear-gradient(
+    to right,
+    #2b0091,
+    #0000ff,
+    #00aaff,
+    #00ffaa,
+    #ffff00,
+    #ff6600,
+    #cc0000
+  );
+  margin-bottom: 3px;
+}
+
+.oh-sst-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 9px;
+  color: #7fb8d8;
+}
+
+/* DHW chip legend */
+.oh-dhw-chips {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.oh-dhw-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.oh-dhw-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+/* Status line */
+.oh-status {
+  margin-top: 8px;
+  font-size: 10px;
+  color: #4a7a94;
+  border-top: 1px solid rgba(56, 189, 248, 0.1);
+  padding-top: 7px;
+}
