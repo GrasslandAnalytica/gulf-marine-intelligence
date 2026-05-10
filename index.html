@@ -1,0 +1,367 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>Gulf Marine Intelligence (GMI)</title>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0b1f2e;color:#e2eaf2;height:100vh;display:flex;overflow:hidden;}
+
+  /* Sidebar */
+  #sidebar{
+    width:310px;min-width:270px;
+    background:#0f2638;
+    display:flex;flex-direction:column;
+    border-right:1px solid #1a3a52;
+    z-index:1000;overflow:hidden;
+  }
+  #sidebar-header{
+    padding:16px 14px 12px;
+    background:linear-gradient(135deg,#0b3d5c,#124e72);
+    border-bottom:1px solid #1a5070;flex-shrink:0;
+  }
+  #sidebar-header h1{font-size:14px;font-weight:700;color:#fff;letter-spacing:.3px;}
+  #sidebar-header p{font-size:11px;color:#7fb8d8;margin-top:3px;line-height:1.4;}
+
+  /* Logo watermark */
+  #gmi-logo{
+    position:absolute;bottom:28px;right:10px;z-index:999;
+    background:rgba(15,38,56,.82);border-radius:8px;
+    padding:6px 10px;backdrop-filter:blur(4px);
+    border:1px solid rgba(56,189,248,.2);
+    display:flex;align-items:center;gap:8px;
+    text-decoration:none;cursor:pointer;
+    transition:border-color .2s,box-shadow .2s;
+  }
+  #gmi-logo:hover{border-color:#38bdf8;box-shadow:0 0 10px rgba(56,189,248,.25);}
+  #gmi-logo img{height:40px;width:auto;display:block;}
+  #gmi-logo span{font-size:9px;color:#7fb8d8;line-height:1.3;white-space:nowrap;}
+  #gmi-logo strong{display:block;font-size:11px;color:#e2eaf2;font-weight:700;letter-spacing:.4px;}
+
+  #stats-row{display:flex;gap:6px;padding:10px 12px;background:#0d2030;border-bottom:1px solid #1a3a52;flex-shrink:0;}
+  .stat-card{flex:1;background:#112d43;border-radius:7px;padding:7px 8px;text-align:center;border:1px solid #1a3a52;}
+  .stat-card .val{font-size:17px;font-weight:700;color:#38bdf8;}
+  .stat-card .lbl{font-size:9px;color:#7899aa;margin-top:1px;text-transform:uppercase;letter-spacing:.4px;}
+
+  #controls{padding:10px 12px;background:#0d2030;border-bottom:1px solid #1a3a52;flex-shrink:0;}
+  .ctrl-label{font-size:10px;font-weight:600;text-transform:uppercase;letter-spacing:.6px;color:#5a8aa0;margin-bottom:4px;margin-top:9px;}
+  .ctrl-label:first-child{margin-top:0;}
+
+  #search-box{
+    width:100%;padding:7px 10px;border-radius:6px;
+    background:#0b1f2e;border:1px solid #2a4a62;color:#e2eaf2;
+    font-size:12px;outline:none;
+  }
+  #search-box::placeholder{color:#4a6a82;}
+  #search-box:focus{border-color:#38bdf8;}
+
+  .filter-row{display:flex;gap:5px;flex-wrap:wrap;margin-top:2px;}
+  .chip{
+    padding:3px 9px;border-radius:20px;border:1px solid #2a4a62;
+    background:#112d43;color:#9ab8cc;font-size:10px;cursor:pointer;
+    transition:all .15s;user-select:none;
+  }
+  .chip:hover{border-color:#38bdf8;color:#e2eaf2;}
+  .chip.active{background:#0c6ea4;border-color:#38bdf8;color:#fff;font-weight:600;}
+
+  #results-header{padding:6px 12px;background:#0b1a27;border-bottom:1px solid #1a3a52;font-size:10px;color:#5a8aa0;flex-shrink:0;}
+  #mpa-list{flex:1;overflow-y:auto;padding:6px;}
+  #mpa-list::-webkit-scrollbar{width:4px;}
+  #mpa-list::-webkit-scrollbar-track{background:transparent;}
+  #mpa-list::-webkit-scrollbar-thumb{background:#2a4a62;border-radius:3px;}
+
+  .mpa-item{
+    padding:8px 9px;margin-bottom:4px;border-radius:7px;
+    background:#112d43;border:1px solid #1a3a52;cursor:pointer;transition:all .15s;
+  }
+  .mpa-item:hover{background:#163a55;border-color:#38bdf8;}
+  .mpa-item .item-name{font-size:11px;font-weight:600;color:#d0e8f5;margin-bottom:3px;line-height:1.3;}
+  .mpa-item .item-meta{font-size:10px;color:#5a8aa0;display:flex;gap:5px;flex-wrap:wrap;align-items:center;}
+  .dot{width:8px;height:8px;border-radius:50%;flex-shrink:0;}
+  .item-dot-wrap{display:flex;align-items:flex-start;gap:7px;}
+
+  .bs{display:inline-block;padding:1px 6px;border-radius:10px;font-size:9px;font-weight:700;}
+  .bs.Designated{background:#16532b;color:#4ade80;}
+  .bs.Proposed{background:#7c3f00;color:#fbbf24;}
+  .bs.Other{background:#374151;color:#9ca3af;}
+
+  /* Map */
+  #map{flex:1;z-index:0;}
+
+  /* Popup override */
+  .leaflet-popup-content-wrapper{
+    background:#0f2638;border:1px solid #1a5070;border-radius:10px;
+    box-shadow:0 4px 20px rgba(0,0,0,.5);
+  }
+  .leaflet-popup-tip{background:#0f2638;}
+  .leaflet-popup-content{margin:0;padding:0;min-width:230px;}
+  .pi{padding:12px 14px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;}
+  .pi h3{font-size:12px;font-weight:700;color:#e2eaf2;margin-bottom:7px;border-bottom:1px solid #1a3a52;padding-bottom:5px;}
+  .pr{display:flex;justify-content:space-between;gap:8px;padding:2px 0;border-bottom:1px dashed #132d42;}
+  .pr:last-child{border:0;}
+  .pk{font-size:10px;color:#5a8aa0;}
+  .pv{font-size:10px;font-weight:600;color:#c8dde8;text-align:right;}
+  .sw{width:9px;height:9px;border-radius:2px;display:inline-block;margin-right:3px;vertical-align:middle;}
+
+  /* ── Ocean Health section ─────────────────────── */
+  #oh-section{padding:10px 12px;background:#0a1c2e;border-bottom:1px solid #1a3a52;flex-shrink:0;}
+  #oh-header{
+    display:flex;align-items:center;justify-content:space-between;
+    cursor:pointer;user-select:none;margin-bottom:0;
+  }
+  #oh-header span{font-size:11px;font-weight:700;color:#38bdf8;letter-spacing:.3px;}
+  #oh-header button{background:none;border:none;color:#7fb8d8;font-size:13px;cursor:pointer;padding:0;line-height:1;}
+  #oh-body{margin-top:8px;}
+  .oh-row{display:flex;align-items:center;gap:7px;margin-bottom:7px;cursor:pointer;}
+  .oh-row input{accent-color:#38bdf8;width:13px;height:13px;cursor:pointer;flex-shrink:0;}
+  .oh-swatch{width:11px;height:11px;border-radius:3px;flex-shrink:0;}
+  .oh-lbl{font-size:10px;color:#cbd5e1;}
+  .oh-divider{border:none;border-top:1px solid rgba(56,189,248,.12);margin:7px 0 6px;}
+  .oh-leg-title{font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:#7fb8d8;margin-bottom:4px;}
+  .oh-sst-bar{height:9px;border-radius:3px;background:linear-gradient(to right,#2b0091,#0000ff,#00aaff,#00ffaa,#ffff00,#ff6600,#cc0000);margin-bottom:2px;}
+  .oh-sst-lbls{display:flex;justify-content:space-between;font-size:8px;color:#7fb8d8;}
+  .oh-dhw-chip{display:flex;align-items:center;gap:5px;font-size:9px;color:#94a3b8;margin-bottom:2px;}
+  .oh-dhw-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
+  .oh-src{font-size:8px;color:#3a6a7a;margin-top:3px;}
+  .oh-status{font-size:9px;color:#4a7a94;margin-top:6px;padding-top:5px;border-top:1px solid rgba(56,189,248,.1);}
+
+  @media(max-width:640px){
+    #sidebar{width:100%;max-width:100%;position:absolute;bottom:0;left:0;height:42vh;border-right:none;border-top:1px solid #1a3a52;z-index:1001;}
+    #map{position:absolute;top:0;left:0;right:0;bottom:42vh;}
+  }
+</style>
+</head>
+<body>
+
+<div id="sidebar">
+  <div id="sidebar-header">
+    <h1>Gulf Marine Intelligence</h1>
+    <p>ROPME Sea Area — Marine Protected Areas</p>
+  </div>
+  <div id="stats-row">
+    <div class="stat-card"><div class="val" id="s-total">—</div><div class="lbl">Shown</div></div>
+    <div class="stat-card"><div class="val" id="s-designated">—</div><div class="lbl">Designated</div></div>
+    <div class="stat-card"><div class="val" id="s-area">—</div><div class="lbl">Marine km²</div></div>
+  </div>
+  <div id="controls">
+    <div class="ctrl-label">Search</div>
+    <input id="search-box" type="text" placeholder="Name, country, designation…" autocomplete="off"/>
+    <div class="ctrl-label" style="margin-top:9px;">Status</div>
+    <div class="filter-row" id="status-filters">
+      <span class="chip active" data-val="All">All</span>
+      <span class="chip" data-val="Designated">Designated</span>
+      <span class="chip" data-val="Proposed">Proposed</span>
+    </div>
+    <div class="ctrl-label" style="margin-top:9px;">Country</div>
+    <div class="filter-row" id="country-filters"></div>
+  </div>
+  <!-- ── Ocean Health ────────────────────────────── -->
+  <div id="oh-section">
+    <div id="oh-header" onclick="ohToggleOpen()">
+      <span>🌊 Ocean Health</span>
+      <button id="oh-collapse-btn">▾</button>
+    </div>
+    <div id="oh-body">
+      <label class="oh-row">
+        <input type="checkbox" id="chk-sst" onchange="ohToggleSst(this.checked)"/>
+        <span class="oh-swatch" style="background:linear-gradient(to right,#0000ff,#ff6600)"></span>
+        <span class="oh-lbl">Sea Surface Temp (SST)</span>
+      </label>
+      <div id="oh-sst-legend" style="display:none">
+        <hr class="oh-divider"/>
+        <div class="oh-leg-title">SST (°C)</div>
+        <div class="oh-sst-bar"></div>
+        <div class="oh-sst-lbls"><span>18</span><span>22</span><span>26</span><span>30</span><span>34</span></div>
+        <div class="oh-src">Source: NASA GIBS / JPL MUR</div>
+      </div>
+    </div>
+  </div>
+
+  <div id="results-header"><span id="results-count">0</span> areas shown — click a row to zoom</div>
+  <div id="mpa-list"></div>
+</div>
+
+<div id="map"></div>
+<a id="gmi-logo" href="https://www.grasslandanalytica.com/" target="_blank" rel="noopener">
+  <img src="logo.png" alt="Grassland Analytica"/>
+  <div><strong>GMI Platform</strong><span>Powered by Grassland Analytica</span></div>
+</a>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="data.js"></script>
+<script>
+const COUNTRY={IRN:'Iran',IRQ:'Iraq',KWT:'Kuwait',SAU:'Saudi Arabia',BHR:'Bahrain',QAT:'Qatar',ARE:'UAE',OMN:'Oman'};
+const COLOR={IRN:'#ef4444',KWT:'#3b82f6',SAU:'#22c55e',BHR:'#a855f7',QAT:'#f59e0b',ARE:'#06b6d4',OMN:'#f9a8d4',IRQ:'#64748b'};
+
+const GULF_BOUNDS = [[21.5, 46.5],[30.5, 57.5]];
+const map=L.map('map',{zoomControl:false}).fitBounds(GULF_BOUNDS);
+L.control.zoom({position:'bottomright'}).addTo(map);
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',{
+  attribution:'&copy; OpenStreetMap &amp; CARTO',maxZoom:19
+}).addTo(map);
+
+let filterStatus='All', filterCountry='All', searchQuery='';
+let layerGroup=L.layerGroup().addTo(map);
+
+// Country filter chips
+const uniqCountries=[...new Set(MPA_DATA.map(d=>d.country_iso3))].sort();
+const cWrap=document.getElementById('country-filters');
+[{val:'All',label:'All'},...uniqCountries.map(iso=>({val:iso,label:COUNTRY[iso]||iso,color:COLOR[iso]||'#64748b'}))]
+  .forEach(({val,label,color})=>{
+    const c=document.createElement('span');
+    c.className='chip'+(val==='All'?' active':'');
+    c.dataset.val=val;
+    c.innerHTML=color?`<span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${color};margin-right:3px;vertical-align:middle;"></span>${label}`:label;
+    cWrap.appendChild(c);
+  });
+
+function fmtShort(n){const x=parseFloat(n);if(!n||isNaN(x))return '—';return x>=1000?(x/1000).toFixed(0)+'k':x.toLocaleString(undefined,{maximumFractionDigits:1});}
+function fmtFull(n){const x=parseFloat(n);if(!n||isNaN(x))return '—';return x.toLocaleString(undefined,{maximumFractionDigits:2});}
+
+function buildMarker(d){
+  const col=COLOR[d.country_iso3]||'#64748b';
+  const status=d.status||'Unknown';
+  const scol=status==='Designated'?'#4ade80':status==='Proposed'?'#fbbf24':'#9ca3af';
+
+  // Gold star for newly designated reserves not yet in WDPA
+  if(d.highlight){
+    const starIcon=L.divIcon({
+      className:'',
+      html:`<div style="font-size:28px;line-height:1;filter:drop-shadow(0 0 7px rgba(255,210,0,.95)) drop-shadow(0 0 2px #000);cursor:pointer;">&#11088;</div>`,
+      iconSize:[30,30],iconAnchor:[15,15],popupAnchor:[0,-16]
+    });
+    const m=L.marker([d.latitude,d.longitude],{icon:starIcon,zIndexOffset:1000});
+    m.bindPopup(`<div class="pi">
+      <h3 style="color:#fbbf24">${d.name}</h3>
+      <div class="pr"><span class="pk">Country</span><span class="pv">UAE — Sharjah</span></div>
+      <div class="pr"><span class="pk">Status</span><span class="pv" style="color:#4ade80">Designated (Nov 2025)</span></div>
+      <div class="pr"><span class="pk">Designation</span><span class="pv">${d.designation}</span></div>
+      <div class="pr"><span class="pk">IUCN Category</span><span class="pv">${d.iucn_category}</span></div>
+      <div class="pr"><span class="pk">WDPA ID</span><span class="pv">Pending — too new</span></div>
+      <div class="pr"><span class="pk">Area</span><span class="pv">Not published in decree</span></div>
+      <div class="pr"><span class="pk">Coordinates</span><span class="pv">${d.latitude.toFixed(3)}, ${d.longitude.toFixed(3)}</span></div>
+    </div>`,{maxWidth:290});
+    return m;
+  }
+
+  const m=L.circleMarker([d.latitude,d.longitude],{
+    radius:7,color:'#fff',weight:1.5,fillColor:col,fillOpacity:.88
+  });
+  m.bindPopup(`<div class="pi">
+    <h3>${d.name||'Unnamed MPA'}</h3>
+    <div class="pr"><span class="pk">Country</span><span class="pv"><span class="sw" style="background:${col}"></span>${COUNTRY[d.country_iso3]||d.country_iso3}</span></div>
+    <div class="pr"><span class="pk">Status</span><span class="pv" style="color:${scol}">${status}</span></div>
+    <div class="pr"><span class="pk">Designation</span><span class="pv">${d.designation||'—'}</span></div>
+    <div class="pr"><span class="pk">IUCN Category</span><span class="pv">${d.iucn_category||'—'}</span></div>
+    <div class="pr"><span class="pk">Established</span><span class="pv">${(d.status_year&&d.status_year!=='0')?d.status_year:'—'}</span></div>
+    <div class="pr"><span class="pk">Marine area</span><span class="pv">${fmtFull(d.marine_area_km2)} km²</span></div>
+    <div class="pr"><span class="pk">Total area</span><span class="pv">${fmtFull(d.total_area_km2)} km²</span></div>
+    <div class="pr"><span class="pk">Coordinates</span><span class="pv">${d.latitude.toFixed(3)}, ${d.longitude.toFixed(3)}</span></div>
+  </div>`,{maxWidth:280});
+  return m;
+}
+
+function render(){
+  layerGroup.clearLayers();
+
+  const listEl=document.getElementById('mpa-list');
+  listEl.innerHTML='';
+  const q=searchQuery.toLowerCase().trim();
+  let shown=0,marine=0,desig=0;
+
+  MPA_DATA.forEach(d=>{
+    const matchS=filterStatus==='All'||(d.status||'').toLowerCase()===filterStatus.toLowerCase();
+    const matchC=filterCountry==='All'||d.country_iso3===filterCountry;
+    const matchQ=!q||(d.name||'').toLowerCase().includes(q)||(COUNTRY[d.country_iso3]||'').toLowerCase().includes(q)||(d.designation||'').toLowerCase().includes(q);
+    if(!matchS||!matchC||!matchQ) return;
+
+    const col=COLOR[d.country_iso3]||'#64748b';
+    const status=d.status||'Unknown';
+    const bsClass=status==='Designated'?'Designated':status==='Proposed'?'Proposed':'Other';
+    const mk=buildMarker(d);
+    layerGroup.addLayer(mk);
+
+    const el=document.createElement('div');
+    el.className='mpa-item';
+    el.innerHTML=`<div class="item-dot-wrap">
+      <div class="dot" style="background:${col};margin-top:2px;"></div>
+      <div>
+        <div class="item-name">${d.name||'Unnamed MPA'}</div>
+        <div class="item-meta">
+          <span>${COUNTRY[d.country_iso3]||d.country_iso3}</span>
+          <span class="bs ${bsClass}">${status}</span>
+          ${d.marine_area_km2?`<span>${fmtShort(d.marine_area_km2)} km²</span>`:''}
+        </div>
+      </div>
+    </div>`;
+    el.addEventListener('click',()=>{ map.setView([d.latitude,d.longitude],10,{animate:true}); mk.openPopup(); });
+    listEl.appendChild(el);
+    shown++;
+    marine+=parseFloat(d.marine_area_km2)||0;
+    if(status==='Designated') desig++;
+  });
+  document.getElementById('results-count').textContent=shown;
+  document.getElementById('s-total').textContent=shown;
+  document.getElementById('s-designated').textContent=desig;
+  document.getElementById('s-area').textContent=marine>=1000?(marine/1000).toFixed(0)+'k':Math.round(marine).toLocaleString();
+}
+
+function setupChips(id,setter){
+  document.getElementById(id).addEventListener('click',e=>{
+    const chip=e.target.closest('.chip');
+    if(!chip) return;
+    document.querySelectorAll(`#${id} .chip`).forEach(c=>c.classList.remove('active'));
+    chip.classList.add('active');
+    setter(chip.dataset.val);
+    render();
+  });
+}
+setupChips('status-filters',v=>filterStatus=v);
+setupChips('country-filters',v=>filterCountry=v);
+
+let st;
+document.getElementById('search-box').addEventListener('input',e=>{
+  clearTimeout(st);
+  st=setTimeout(()=>{searchQuery=e.target.value;render();},200);
+});
+
+render();
+
+// ── Ocean Health layers ───────────────────────────────────────────────────────
+
+function recentDate(){
+  const d=new Date(); d.setDate(d.getDate()-2);
+  return d.toISOString().split('T')[0];
+}
+
+const GIBS='https://gibs.earthdata.nasa.gov/wmts/epsg3857/best';
+const SST_URL=`${GIBS}/GHRSST_L4_MUR_Sea_Surface_Temperature/default/${recentDate()}/GoogleMapsCompatible_Level7/{z}/{y}/{x}.jpg`;
+let sstLayer=null;
+let ohOpen=true;
+
+function ohToggleOpen(){
+  ohOpen=!ohOpen;
+  document.getElementById('oh-body').style.display=ohOpen?'':'none';
+  document.getElementById('oh-collapse-btn').textContent=ohOpen?'▾':'▸';
+}
+
+function ohToggleSst(on){
+  if(on){
+    if(!sstLayer){
+      sstLayer=L.tileLayer(SST_URL,{opacity:.75,attribution:'SST © NASA GIBS / JPL MUR',maxZoom:7});
+      sstLayer.addTo(map);
+      sstLayer.setZIndex(1);
+    } else { sstLayer.addTo(map); }
+    document.getElementById('oh-sst-legend').style.display='';
+  } else {
+    if(sstLayer) map.removeLayer(sstLayer);
+    document.getElementById('oh-sst-legend').style.display='none';
+  }
+}
+
+
+</script>
+</body>
+</html>
